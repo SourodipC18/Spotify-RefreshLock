@@ -46,9 +46,34 @@ test('cookie session survives redirect and refresh, rotated credentials stay ser
   const { body } = await agent.get('/api/auth/session').expect(200);
   expect(body).toEqual({ user: { id: 'alice', display_name: 'Alice' } });
   expect(axios.post.mock.calls[1][1].get('refresh_token')).toBe('original');
-  axios.get.mockResolvedValueOnce({ data: { items: [] } });
-  await agent.get('/api/auth/playlists').expect(200);
+  const next = 'https://api.spotify.com/v1/me/playlists?offset=2';
+  axios.get.mockResolvedValueOnce({ data: { items: [
+    { id: 'private', owner: { id: 'alice' } },
+    { id: 'followed', owner: { id: 'someone-else' } }
+  ], next } });
+  axios.get.mockResolvedValueOnce({ data: { items: [
+    { id: 'collaboration', owner: { id: 'someone-else' }, items: { total: 0 } }
+  ] } });
+  const list = await agent.get('/api/auth/playlists').expect(200);
+  expect(list.body.map(playlist => playlist.id)).toEqual(['private', 'collaboration']);
+  expect(axios.get.mock.lastCall[0]).toBe(next);
   expect(axios.get.mock.lastCall[1].headers.Authorization).toBe('Bearer new');
+
+  axios.get.mockResolvedValueOnce({ data: { id: 'private', owner: { id: 'alice' } } });
+  const item = index => ({ item: { id: String(index), name: 'Track ' + index } });
+  const nextItems = 'https://api.spotify.com/v1/playlists/private/items?offset=100';
+  axios.get.mockResolvedValueOnce({
+    data: { items: Array.from({ length: 100 }, (_, index) => item(index)), next: nextItems }
+  });
+  axios.get.mockResolvedValueOnce({ data: { items: [item(100), { item: null }, item(0)] } });
+  const detail = await agent.get('/api/auth/playlists/private').expect(200);
+  const ids = detail.body.tracks.map(track => track.id);
+  expect(ids).toEqual([...Array.from({ length: 101 }, (_, index) => String(index)), null, '0']);
+  expect(detail.body.tracks[101].is_unavailable).toBe(true);
+  expect(axios.get.mock.lastCall[0]).toBe(nextItems);
+
+  axios.get.mockRejectedValueOnce({ response: { status: 429 } });
+  await agent.get('/api/auth/playlists').expect(429);
   await agent.get('/api/playlist/user/bob').expect(403);
   await agent.post('/api/auth/logout').expect(204);
   await agent.get('/api/auth/session').expect(401);

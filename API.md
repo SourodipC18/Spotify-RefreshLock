@@ -13,14 +13,16 @@ The API uses Spotify's OAuth 2.0 flow for authentication. Users must authorize t
 
 ## Playlist Management
 
-### Get User's Auto-Generated Playlists
+### Browse Eligible Spotify Playlists
 
 ```
 GET /api/auth/playlists
 Cookie: refreshlock.sid=<session>
 ```
 
-Returns an array of auto-generated playlists (Daily Mix, Discover Weekly, etc.)
+Returns playlists the signed-in user owns or that Spotify exposes to them as a collaborator.
+
+`GET /api/auth/playlists/:playlistId` returns the live playlist and its ordered items across all pages.
 
 ### Get Specific Playlist
 

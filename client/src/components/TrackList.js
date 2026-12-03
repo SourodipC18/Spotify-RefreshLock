@@ -19,7 +19,7 @@ const TrackList = ({ tracks }) => {
     <div className="space-y-2">
       {tracks.map((track, index) => (
         <div
-          key={track.id || index}
+          key={index}
           className="flex items-center space-x-4 p-3 hover:bg-gray-700 rounded-lg transition duration-200"
         >
           <div className="flex-shrink-0 w-8 text-center text-spotify-lightgray text-sm">
@@ -28,7 +28,7 @@ const TrackList = ({ tracks }) => {
           
           <div className="flex-1 min-w-0">
             <div className="text-white font-medium truncate">
-              {track.name}
+              {track.name}{track.is_local ? " (local file)" : track.is_unavailable && " (unavailable)"}
             </div>
             <div className="text-spotify-lightgray text-sm truncate">
               {track.artist}
