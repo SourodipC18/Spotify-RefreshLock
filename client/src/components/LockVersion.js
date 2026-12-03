@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import axios from 'axios';
 
-export default function LockVersion({ playlist }) {
+export default function LockVersion({ playlist, onSaved }) {
   const [archive, setArchive] = useState(playlist.archive);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -19,6 +19,7 @@ export default function LockVersion({ playlist }) {
         snapshot: resuming ? archive.snapshot : playlist.snapshot
       });
       setArchive(data);
+      onSaved?.();
     } catch (failure) {
       setError(failure.response?.data?.error || 'Connection interrupted. Retry to resume this save.');
     } finally {

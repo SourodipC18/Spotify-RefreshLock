@@ -3,6 +3,7 @@ const { randomBytes } = require('crypto');
 const axios = require('axios');
 const spotify = require('../services/spotifyService');
 const { cookieName, requireUser, setTokens } = require('../session');
+const tracking = require('../services/trackingService');
 const archives = require('../services/archiveService');
 const router = express.Router();
 const clientOrigin = process.env.CLIENT_ORIGIN || 'http://127.0.0.1:3000';
@@ -70,8 +71,9 @@ router.get('/playlists/:playlistId', requireUser, async (req, res) => {
     }
     const tracks = await spotify.getPlaylistTracks(playlistId, accessToken);
     const archive = await archives.forDetail(user.id, playlistId, playlist.snapshot_id);
+    const trackingStatus = await tracking.status(user.id, playlistId, req.sessionID);
     res.json({ id: playlist.id, name: playlist.name, description: playlist.description,
-      snapshot: playlist.snapshot_id, archive, tracks });
+      snapshot: playlist.snapshot_id, archive, tracking: trackingStatus, tracks });
   } catch (error) {
     sendPlaylistError(error, res);
   }
@@ -90,6 +92,28 @@ router.post('/playlists/:playlistId/lock', requireUser, async (req, res) => {
     if (error.response?.status === 403) return res.status(403).json({ error: 'Spotify denied archive access. Reconnect and allow private playlist creation.' });
     if (error.response?.status === 429) return res.status(429).json({ error: 'Spotify is limiting requests. Retry this save later.' });
     res.status(502).json({ error: 'The archive could not finish. Retry to resume this save.' });
+  }
+});
+
+router.get('/archives', requireUser, async (req, res) => {
+  try {
+    const sourceId = typeof req.query.sourceId === 'string' ? req.query.sourceId : undefined;
+    res.json(await archives.history(req.session.user.id, sourceId));
+  } catch {
+    res.status(500).json({ error: 'Could not load saved versions.' });
+  }
+});
+
+router.put('/playlists/:playlistId/tracking', requireUser, async (req, res) => {
+  const enabled = req.body?.enabled;
+  if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'Choose whether to track changes.' });
+  try {
+    const { user, accessToken } = req.session;
+    await tracking.setTracking(user.id, req.params.playlistId, req.sessionID, accessToken, enabled);
+    res.json({ enabled, connected: enabled });
+  } catch (error) {
+    if (error.archiveStatus) return res.status(error.archiveStatus).json({ error: error.message });
+    sendPlaylistError(error, res);
   }
 });
 

@@ -21,18 +21,22 @@ function setTokens(session, tokens) {
   session.expiresAt = Date.now() + tokens.expires_in * 1000;
 }
 
+async function refreshSession(sessionId, session) {
+  if (Date.now() < session.expiresAt - 30000) return session.accessToken;
+  let refresh = pendingRefresh.get(sessionId);
+  if (!refresh) {
+    refresh = spotify.refreshTokens(session.refreshToken)
+      .finally(() => pendingRefresh.delete(sessionId));
+    pendingRefresh.set(sessionId, refresh);
+  }
+  setTokens(session, await refresh);
+  return session.accessToken;
+}
+
 async function requireUser(req, res, next) {
   if (!req.session.user) return res.status(401).json({ error: 'Sign in with Spotify' });
-  if (Date.now() < req.session.expiresAt - 30000) return next();
-
   try {
-    let refresh = pendingRefresh.get(req.sessionID);
-    if (!refresh) {
-      refresh = spotify.refreshTokens(req.session.refreshToken)
-        .finally(() => pendingRefresh.delete(req.sessionID));
-      pendingRefresh.set(req.sessionID, refresh);
-    }
-    setTokens(req.session, await refresh);
+    await refreshSession(req.sessionID, req.session);
     next();
   } catch (error) {
     if (error.response?.data?.error === 'invalid_grant') {
@@ -43,4 +47,4 @@ async function requireUser(req, res, next) {
   }
 }
 
-module.exports = { createSession, cookieName, setTokens, requireUser };
+module.exports = { createSession, cookieName, setTokens, requireUser, refreshSession };

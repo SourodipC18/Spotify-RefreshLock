@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { ArchivePage } from './components/ArchiveHistory';
 import Login from './components/Login';
 import PlaylistList from './components/PlaylistList';
 import PlaylistDetail from './components/PlaylistDetail';
@@ -21,6 +22,7 @@ function App() {
             <Routes>
               <Route path="/" element={<Login />} />
               <Route path="/playlists" element={<SignedIn><PlaylistList /></SignedIn>} />
+              <Route path="/archives" element={<SignedIn><ArchivePage /></SignedIn>} />
               <Route path="/playlist/:id" element={<SignedIn><PlaylistDetail /></SignedIn>} />
             </Routes>
           </div>

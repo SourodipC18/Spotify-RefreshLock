@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import axios from 'axios';
+import ArchiveHistory from './ArchiveHistory';
+import TrackingControls from './TrackingControls';
 import LockVersion from './LockVersion';
 import TrackList from './TrackList';
 
 export default function PlaylistDetail() {
   const { id } = useParams();
+  const [revision, setRevision] = useState(0);
   const [result, setResult] = useState(null);
 
   useEffect(() => {
@@ -31,7 +34,9 @@ export default function PlaylistDetail() {
           <h1 className="text-3xl font-bold">{current.playlist.name}</h1>
           {current.playlist.description && <p className="mt-2">{current.playlist.description}</p>}
           <p className="my-4 text-spotify-lightgray">{current.playlist.tracks.length} items</p>
-          <LockVersion key={current.playlist.id} playlist={current.playlist} />
+          <LockVersion key={current.playlist.id} playlist={current.playlist} onSaved={() => setRevision(value => value + 1)} />
+          <TrackingControls key={id} playlist={current.playlist} />
+          <ArchiveHistory key={id} sourceId={id} revision={revision} />
           <TrackList tracks={current.playlist.tracks} />
         </section>
       )}

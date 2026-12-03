@@ -9,7 +9,7 @@ function fail(status, message) {
 function summary(job) {
   if (!job) return null;
   return {
-    snapshot: job.snapshot, name: job.name, complete: job.complete,
+    id: job.id, snapshot: job.snapshot, name: job.name, complete: job.complete,
     copied: job.copied, total: job.uris.length, skipped: job.skipped.map(({ position, name }) => ({ position, name })),
     url: job.complete ? 'https://open.spotify.com/playlist/' + job.destinationId : null
   };
@@ -105,7 +105,7 @@ async function lock(userId, sourceId, snapshot, token) {
       await write('append', () => spotify.appendItems(job.destinationId, batch, token));
       await checkpoint({ copied: job.copied + batch.length, pending: null });
     }
-    await checkpoint({ complete: true });
+    await checkpoint({ complete: true, savedAt: new Date() });
     return summary(job);
   } finally {
     await Archive.updateOne({ _id: key, lease }, { $unset: { lease: 1, leaseUntil: 1 } });
@@ -119,4 +119,18 @@ async function forDetail(userId, sourceId, snapshot) {
   return summary(job);
 }
 
-module.exports = { lock, forDetail };
+async function history(userId, sourceId) {
+  const filter = { userId, complete: true };
+  if (sourceId) filter.sourceId = sourceId;
+  const jobs = await Archive.find(filter).select('sourceId name copied destinationId savedAt createdAt').lean();
+  return jobs.map(job => ({
+    id: job._id,
+    sourceId: job.sourceId,
+    name: job.name,
+    copied: job.copied,
+    date: job.savedAt || job.createdAt,
+    url: 'https://open.spotify.com/playlist/' + job.destinationId
+  })).sort((a, b) => b.date - a.date || a.id.localeCompare(b.id));
+}
+
+module.exports = { lock, forDetail, history };
