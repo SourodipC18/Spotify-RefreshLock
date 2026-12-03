@@ -103,7 +103,7 @@ Use the same loopback host in the browser and the registered callback so the sig
 
 3. **CORS Errors**
    - Make sure backend is running on port 5050
-   - Check proxy setting in `client/package.json`
+   - Check API target in `client/src/setupProxy.js`
 
 ### Development Tips
 
