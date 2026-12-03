@@ -6,31 +6,10 @@ The API uses Spotify's OAuth 2.0 flow for authentication. Users must authorize t
 
 ### Authorization Flow
 
-1. **Get Authorization URL**
-   ```
-   GET /api/auth/login
-   ```
-   Returns:
-   ```json
-   {
-     "authUrl": "https://accounts.spotify.com/authorize?...",
-     "state": "random_string"
-   }
-   ```
-
-2. **Handle Callback**
-   ```
-   POST /api/auth/callback
-   Body: { "code": "authorization_code" }
-   ```
-   Returns:
-   ```json
-   {
-     "access_token": "spotify_access_token",
-     "refresh_token": "spotify_refresh_token",
-     "expires_in": 3600
-   }
-   ```
+1. `GET /api/auth/login` returns the Spotify authorization URL and sets an HTTP-only session cookie.
+2. Spotify redirects to `GET /api/auth/callback`. Express validates the state, exchanges the code and redirects to the web app. Spotify tokens stay on the server.
+3. `GET /api/auth/session` returns the signed-in user. Protected requests refresh expiring access tokens automatically.
+4. `POST /api/auth/logout` ends the session. Playlist routes use the same session cookie and derive the owner from the signed-in account.
 
 ## Playlist Management
 
@@ -38,7 +17,7 @@ The API uses Spotify's OAuth 2.0 flow for authentication. Users must authorize t
 
 ```
 GET /api/auth/playlists
-Headers: { "Authorization": "Bearer spotify_access_token" }
+Cookie: refreshlock.sid=<session>
 ```
 
 Returns an array of auto-generated playlists (Daily Mix, Discover Weekly, etc.)

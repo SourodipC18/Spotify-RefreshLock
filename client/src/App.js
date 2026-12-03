@@ -1,10 +1,16 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './components/Login';
 import PlaylistList from './components/PlaylistList';
 import PlaylistDetail from './components/PlaylistDetail';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { PlaylistProvider } from './context/PlaylistContext';
+
+function SignedIn({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <p>Connecting to Spotify…</p>;
+  return user ? children : <Navigate to="/" replace />;
+}
 
 function App() {
   return (
@@ -14,8 +20,8 @@ function App() {
           <div className="min-h-screen bg-spotify-dark">
             <Routes>
               <Route path="/" element={<Login />} />
-              <Route path="/playlists" element={<PlaylistList />} />
-              <Route path="/playlist/:id" element={<PlaylistDetail />} />
+              <Route path="/playlists" element={<SignedIn><PlaylistList /></SignedIn>} />
+              <Route path="/playlist/:id" element={<SignedIn><PlaylistDetail /></SignedIn>} />
             </Routes>
           </div>
         </Router>

@@ -11,7 +11,7 @@
 1. Go to [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
 2. Create a new app
 3. Note down your `Client ID` and `Client Secret`
-4. Add `http://localhost:3000/callback` to your redirect URIs
+4. Add `http://127.0.0.1:5050/api/auth/callback` to your redirect URIs
 
 ## Installation
 
@@ -26,17 +26,18 @@ npm run install-all
 
 **Backend (`server/.env`):**
 ```env
-PORT=5000
-MONGODB_URI=mongodb://localhost:27017/spotify-refresh-lock
+PORT=5050
+MONGODB_URI=mongodb://127.0.0.1:27017/spotify-refresh-lock
 SPOTIFY_CLIENT_ID=your_spotify_client_id
 SPOTIFY_CLIENT_SECRET=your_spotify_client_secret
-SPOTIFY_REDIRECT_URI=http://localhost:3000/callback
-JWT_SECRET=your_jwt_secret_key
+SPOTIFY_REDIRECT_URI=http://127.0.0.1:5050/api/auth/callback
+CLIENT_ORIGIN=http://127.0.0.1:3000
+SESSION_SECRET=<generate a random secret>
 ```
 
 **Frontend (`client/.env`):**
 ```env
-REACT_APP_API_URL=http://localhost:5000
+HOST=127.0.0.1
 ```
 
 3. **Start MongoDB:**
@@ -52,11 +53,13 @@ mongod
 npm run dev
 ```
 
-This will start both the backend (port 5000) and frontend (port 3000).
+This will start both the backend (port 5050) and frontend (port 3000).
+
+Use the same loopback host in the browser and the registered callback so the sign-in cookie reaches both ports. Set `SESSION_SECRET` in the ignored `server/.env` file to a random value (generate one with `openssl rand -hex 32`). Development Mode requires an active Premium app owner and allowlisted testers. For deployment, use HTTPS, set `CLIENT_ORIGIN`, and forward `/api` on that origin to Express. Set `TRUST_PROXY_HOPS` only to match your trusted reverse proxy topology.
 
 ## Usage
 
-1. Open `http://localhost:3000`
+1. Open `http://127.0.0.1:3000`
 2. Click "Connect with Spotify"
 3. Authorize the application
 4. View your auto-generated playlists
@@ -78,7 +81,7 @@ This will start both the backend (port 5000) and frontend (port 3000).
 
 - `GET /api/health` - Health check
 - `GET /api/auth/login` - Get Spotify auth URL
-- `POST /api/auth/callback` - Handle Spotify callback
+- `GET /api/auth/callback` - Handle Spotify callback
 - `GET /api/auth/playlists` - Get user's auto-generated playlists
 - `GET /api/playlist/:id` - Get specific playlist
 - `POST /api/playlist/freeze` - Freeze/unfreeze playlist
@@ -99,7 +102,7 @@ This will start both the backend (port 5000) and frontend (port 3000).
    - Check redirect URI matches exactly
 
 3. **CORS Errors**
-   - Make sure backend is running on port 5000
+   - Make sure backend is running on port 5050
    - Check proxy setting in `client/package.json`
 
 ### Development Tips

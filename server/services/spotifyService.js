@@ -31,7 +31,7 @@ class SpotifyService {
       
       return this.accessToken;
     } catch (error) {
-      console.error('Error getting Spotify access token:', error);
+      console.error('Error getting Spotify access token:', error.response?.status);
       throw new Error('Failed to get Spotify access token');
     }
   }
@@ -49,7 +49,7 @@ class SpotifyService {
 
       return response.data;
     } catch (error) {
-      console.error('Error fetching playlist:', error);
+      console.error('Error fetching playlist:', error.response?.status);
       throw new Error('Failed to fetch playlist from Spotify');
     }
   }
@@ -84,7 +84,7 @@ class SpotifyService {
         }
       }));
     } catch (error) {
-      console.error('Error fetching playlist tracks:', error);
+      console.error('Error fetching playlist tracks:', error.response?.status);
       throw new Error('Failed to fetch playlist tracks from Spotify');
     }
   }
@@ -113,36 +113,29 @@ class SpotifyService {
       response_type: 'code',
       client_id: this.clientId,
       redirect_uri: this.redirectUri,
-      scope: 'playlist-read-private playlist-read-collaborative user-read-private',
+      scope: 'playlist-read-private playlist-read-collaborative playlist-modify-private user-read-private',
       state: state
     });
 
     return `https://accounts.spotify.com/authorize?${params.toString()}`;
   }
 
-  // Exchange authorization code for access token
-  async exchangeCodeForToken(code) {
-    try {
-      const response = await axios.post('https://accounts.spotify.com/api/token',
-        new URLSearchParams({
-          grant_type: 'authorization_code',
-          code: code,
-          redirect_uri: this.redirectUri,
-          client_id: this.clientId,
-          client_secret: this.clientSecret
-        }),
-        {
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded'
-          }
-        }
-      );
+  exchangeCodeForToken(code) {
+    return this.requestTokens({ grant_type: 'authorization_code', code, redirect_uri: this.redirectUri });
+  }
 
-      return response.data;
-    } catch (error) {
-      console.error('Error exchanging code for token:', error);
-      throw new Error('Failed to exchange authorization code for token');
-    }
+  refreshTokens(refreshToken) {
+    return this.requestTokens({ grant_type: 'refresh_token', refresh_token: refreshToken });
+  }
+
+  async requestTokens(params) {
+    const response = await axios.post('https://accounts.spotify.com/api/token',
+      new URLSearchParams(params), {
+        auth: { username: this.clientId, password: this.clientSecret },
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        timeout: 15000
+      });
+    return response.data;
   }
 }
 

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useCallback } from 'react';
 import axios from 'axios';
 
 const PlaylistContext = createContext();
@@ -16,7 +16,7 @@ export const PlaylistProvider = ({ children }) => {
   const [currentPlaylist, setCurrentPlaylist] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const fetchPlaylists = async (userId) => {
+  const fetchPlaylists = useCallback(async (userId) => {
     setLoading(true);
     try {
       const response = await axios.get(`/api/playlist/user/${userId}`);
@@ -26,9 +26,9 @@ export const PlaylistProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const fetchPlaylist = async (playlistId, userId) => {
+  const fetchPlaylist = useCallback(async (playlistId, userId) => {
     setLoading(true);
     try {
       const response = await axios.get(`/api/playlist/${playlistId}?userId=${userId}`);
@@ -40,7 +40,7 @@ export const PlaylistProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const freezePlaylist = async (playlistId, userId, freeze) => {
     try {
@@ -85,7 +85,7 @@ export const PlaylistProvider = ({ children }) => {
     }
   };
 
-  const getVersionHistory = async (playlistId, userId) => {
+  const getVersionHistory = useCallback(async (playlistId, userId) => {
     try {
       const response = await axios.get(`/api/playlist/versions/${playlistId}?userId=${userId}`);
       return response.data;
@@ -93,7 +93,7 @@ export const PlaylistProvider = ({ children }) => {
       console.error('Error fetching version history:', error);
       throw error;
     }
-  };
+  }, []);
 
   const updatePlaylist = async (playlistId, userId) => {
     try {

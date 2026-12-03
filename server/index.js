@@ -1,49 +1,32 @@
-const express = require('express');
-const cors = require('cors');
-const mongoose = require('mongoose');
-const rateLimit = require('express-rate-limit');
 require('dotenv').config();
+const express = require('express');
+const mongoose = require('mongoose');
+const MongoStore = require('connect-mongo');
+const rateLimit = require('express-rate-limit');
+const { createSession, requireUser } = require('./session');
 
-const app = express();
-const PORT = process.env.PORT || 5000;
-
-// Middleware
-app.use(cors());
-app.use(express.json());
-
-// Rate limiting
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100 // limit each IP to 100 requests per windowMs
-});
-app.use('/api/', limiter);
-
-// Routes
-app.use('/api/auth', require('./routes/auth'));
-app.use('/api/playlist', require('./routes/playlist'));
-
-// Connect to MongoDB
-const connectToMongoDB = async () => {
-  try {
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/spotify-refresh-lock');
-    console.log('✅ Connected to MongoDB');
-  } catch (err) {
-    console.error('❌ MongoDB connection error:', err.message);
-    console.log('💡 To fix this:');
-    console.log('   1. Install MongoDB locally: https://www.mongodb.com/try/download/community');
-    console.log('   2. Or use MongoDB Atlas: https://www.mongodb.com/atlas');
-    console.log('   3. Update MONGODB_URI in server/.env file');
-    console.log('   Server will continue running but database features will be limited.');
+async function start() {
+  for (const key of ['SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET', 'SPOTIFY_REDIRECT_URI', 'SESSION_SECRET']) {
+    if (!process.env[key]) throw new Error('Missing ' + key);
   }
-};
+  const mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/spotify-refresh-lock';
+  await mongoose.connect(mongoUri);
+  const app = express();
+  if (process.env.TRUST_PROXY_HOPS) app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS));
+  app.use(express.json());
+  app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: 100 }));
+  app.use('/api', createSession(
+    MongoStore.create({ client: mongoose.connection.getClient() }),
+    process.env.SESSION_SECRET,
+    process.env.NODE_ENV === 'production'
+  ));
+  app.use('/api/auth', require('./routes/auth'));
+  app.use('/api/playlist', requireUser, require('./routes/playlist'));
+  app.get('/api/health', (req, res) => res.json({ status: 'OK' }));
+  app.listen(process.env.PORT || 5050, () => console.log('RefreshLock API ready'));
+}
 
-connectToMongoDB();
-
-// Health check endpoint
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Spotify Refresh Lock API is running' });
-});
-
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+start().catch(error => {
+  console.error('Server startup failed:', error.name, error.message.startsWith('Missing ') ? error.message : 'Check MongoDB and server configuration');
+  process.exit(1);
 });
