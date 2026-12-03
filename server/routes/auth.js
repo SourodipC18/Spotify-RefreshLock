@@ -3,6 +3,7 @@ const { randomBytes } = require('crypto');
 const axios = require('axios');
 const spotify = require('../services/spotifyService');
 const { cookieName, requireUser, setTokens } = require('../session');
+const archives = require('../services/archiveService');
 const router = express.Router();
 const clientOrigin = process.env.CLIENT_ORIGIN || 'http://127.0.0.1:3000';
 
@@ -68,9 +69,27 @@ router.get('/playlists/:playlistId', requireUser, async (req, res) => {
       return res.status(403).json({ error: 'Spotify only shares tracks for playlists you own or collaborate on.' });
     }
     const tracks = await spotify.getPlaylistTracks(playlistId, accessToken);
-    res.json({ id: playlist.id, name: playlist.name, description: playlist.description, tracks });
+    const archive = await archives.forDetail(user.id, playlistId, playlist.snapshot_id);
+    res.json({ id: playlist.id, name: playlist.name, description: playlist.description,
+      snapshot: playlist.snapshot_id, archive, tracks });
   } catch (error) {
     sendPlaylistError(error, res);
+  }
+});
+
+router.post('/playlists/:playlistId/lock', requireUser, async (req, res) => {
+  const snapshot = req.body?.snapshot;
+  if (typeof snapshot !== 'string' || !snapshot || snapshot.length > 1024) {
+    return res.status(400).json({ error: 'Reload the playlist to select a version.' });
+  }
+  try {
+    const archive = await archives.lock(req.session.user.id, req.params.playlistId, snapshot, req.session.accessToken);
+    res.json(archive);
+  } catch (error) {
+    if (error.archiveStatus) return res.status(error.archiveStatus).json({ error: error.message });
+    if (error.response?.status === 403) return res.status(403).json({ error: 'Spotify denied archive access. Reconnect and allow private playlist creation.' });
+    if (error.response?.status === 429) return res.status(429).json({ error: 'Spotify is limiting requests. Retry this save later.' });
+    res.status(502).json({ error: 'The archive could not finish. Retry to resume this save.' });
   }
 });
 

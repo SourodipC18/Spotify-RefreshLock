@@ -43,6 +43,21 @@ class SpotifyService {
     });
   }
 
+  createPrivatePlaylist(name, token) {
+    return this.post('me/playlists', { name, public: false }, token);
+  }
+
+  appendItems(id, uris, token) {
+    return this.post('playlists/' + encodeURIComponent(id) + '/items', { uris }, token);
+  }
+
+  async post(path, body, token) {
+    const response = await axios.post('https://api.spotify.com/v1/' + path, body, {
+      headers: { Authorization: 'Bearer ' + token }, timeout: 15000, maxRedirects: 0
+    });
+    return response.data;
+  }
+
   async getPages(firstUrl, accessToken) {
     const items = [];
     const visited = new Set();
