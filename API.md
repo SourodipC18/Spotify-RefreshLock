@@ -24,6 +24,10 @@ Returns playlists the signed-in user owns or that Spotify exposes to them as a c
 
 `GET /api/auth/playlists/:playlistId` returns the live playlist and its ordered items across all pages.
 
+### Lock a version in Spotify
+
+`POST /api/auth/playlists/:playlistId/lock` accepts the `snapshot` returned by the live detail endpoint. The signed-in account receives a dated private copy. Repeating the request for the same source snapshot returns or resumes the existing archive. The response includes the Spotify URL, copied count and skipped source positions. A 409 can indicate a changed source, a save already in progress, or an unconfirmed Spotify write.
+
 ### Get Specific Playlist
 
 ```

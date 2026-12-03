@@ -16,6 +16,7 @@ beforeAll(async () => {
     dbName: 'refreshlock_auth_test_' + process.pid
   });
   app = express();
+  app.use(express.json());
   app.use(createSession(MongoStore.create({ client: mongoose.connection.getClient() }), 'test-secret', false));
   app.use('/api/auth', auth);
   app.use('/api/playlist', requireUser, require('../routes/playlist'));
@@ -89,4 +90,25 @@ test('wrong state, denied consent and callbacks from another browser cannot sign
   await agent.get('/api/auth/callback').query({ state: nextState, error: 'access_denied' }).expect(302);
   expect(axios.post).not.toHaveBeenCalled();
   await agent.get('/api/playlist/user/alice').expect(401);
+});
+
+test('signed-in lock API creates a private Spotify copy and reopens it after the source changes', async () => {
+  const agent = request.agent(app);
+  const state = await login(agent);
+  axios.post.mockResolvedValueOnce({ data: { access_token: 'a', refresh_token: 'r', expires_in: 3600 } });
+  axios.get.mockResolvedValueOnce({ data: { id: 'alice' } });
+  await agent.get('/api/auth/callback').query({ state, code: 'code' }).expect(302);
+  const source = { id: 'source', owner: { id: 'alice' }, name: 'Evening', snapshot_id: 'first' };
+  const page = { items: [{ item: { id: 'song', name: 'Song', uri: 'spotify:track:song' } }] };
+  axios.get.mockResolvedValueOnce({ data: source }).mockResolvedValueOnce({ data: page }).mockResolvedValueOnce({ data: source });
+  axios.post.mockResolvedValueOnce({ data: { id: 'copy' } }).mockResolvedValueOnce({ data: { snapshot_id: 'copied' } });
+  const path = '/api/auth/playlists/source/lock';
+  const first = await agent.post(path).send({ snapshot: 'first' }).expect(200);
+  expect(first.body.url).toBe('https://open.spotify.com/playlist/copy');
+  expect(axios.post.mock.calls[1]).toEqual(['https://api.spotify.com/v1/me/playlists',
+    expect.objectContaining({ public: false }), expect.objectContaining({ headers: { Authorization: 'Bearer a' } })]);
+  expect(axios.post.mock.calls[2][1]).toEqual({ uris: ['spotify:track:song'] });
+  await agent.post(path).send({ snapshot: 'first' }).expect(200, first.body);
+  expect(axios.post).toHaveBeenCalledTimes(3);
+  await request(app).post(path).send({ snapshot: 'first' }).expect(401);
 });

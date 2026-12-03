@@ -1,6 +1,6 @@
 
 
-**Current web app:** Connect Spotify, browse playlists you own or collaborate on, and view their items in order. Creating playable archive copies is planned for Phase 3. The freeze and revert descriptions below refer to the original database prototype.
+**Current web app:** Connect Spotify, browse playlists you own or collaborate on, and view their items in order. Choose **Lock this version** to create a dated private Spotify copy, then **Open in Spotify** to play it. RefreshLock preserves duplicate tracks and reports local or unavailable entries. Reopening the same version lets you resume an interrupted save or open the completed copy. The freeze and revert descriptions below refer to the original database prototype.
 # 🎵 Spotify Refresh Lock
 
 **Freeze & Revert Auto-Generated Playlists**
