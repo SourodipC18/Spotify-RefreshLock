@@ -3,6 +3,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const MongoStore = require('connect-mongo');
 const rateLimit = require('express-rate-limit');
+const { startTracking } = require('./services/trackingService');
 const { createSession, requireUser } = require('./session');
 
 async function start() {
@@ -23,6 +24,7 @@ async function start() {
   app.use('/api/auth', require('./routes/auth'));
   app.use('/api/playlist', requireUser, require('./routes/playlist'));
   app.get('/api/health', (req, res) => res.json({ status: 'OK' }));
+  startTracking(mongoose.connection.db.collection('sessions'));
   app.listen(process.env.PORT || 5050, () => console.log('RefreshLock API ready'));
 }
 

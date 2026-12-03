@@ -3,6 +3,9 @@ const spotify = require('../services/spotifyService');
 const Archive = require('../models/Archive');
 const archives = require('../services/archiveService');
 
+const Tracking = require('../models/Tracking');
+const tracking = require('../services/trackingService');
+
 jest.mock('../services/spotifyService');
 const source = { id: 'source', name: 'Evening', snapshot_id: 'v1', owner: { id: 'user' } };
 const tracks = Array.from({ length: 205 }, (_, i) => ({ name: 'Track ' + i, uri: 'spotify:track:' + (i % 40) }));
@@ -18,6 +21,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   jest.resetAllMocks();
   await Archive.deleteMany({});
+  await Tracking.deleteMany({});
   saved = [];
   spotify.getPlaylist.mockResolvedValue(source);
   spotify.isEligiblePlaylist.mockReturnValue(true);
@@ -84,4 +88,45 @@ test('a changing source or an entirely uncopyable source creates no destination'
   spotify.getPlaylistTracks.mockResolvedValue([{ is_local: true, name: 'Local song' }]);
   await expect(lock()).rejects.toMatchObject({ archiveStatus: 422 });
   expect(spotify.createPrivatePlaylist).not.toHaveBeenCalled();
+});
+
+test('history keeps separate versions saved on the same day and isolates accounts', async () => {
+  await lock();
+  spotify.getPlaylist.mockResolvedValue({ ...source, snapshot_id: 'v2' });
+  spotify.createPrivatePlaylist.mockResolvedValue({ id: 'second' });
+  await archives.lock('user', 'source', 'v2', 'token');
+  const history = await archives.history('user', 'source');
+  expect(history).toHaveLength(2);
+  expect(new Set(history.map(version => version.id)).size).toBe(2);
+  expect(history.map(version => version.url)).toEqual([
+    'https://open.spotify.com/playlist/second', 'https://open.spotify.com/playlist/destination'
+  ]);
+  expect(await archives.history('someone-else')).toEqual([]);
+});
+
+test('opt-in tracking saves each observed snapshot once and pauses after logout', async () => {
+  const sessions = mongoose.connection.db.collection('test_sessions');
+  await sessions.insertOne({
+    _id: 'sid', expires: new Date(Date.now() + 3600000),
+    session: JSON.stringify({ user: { id: 'user' }, accessToken: 'expired', refreshToken: 'old', expiresAt: 0 })
+  });
+  spotify.refreshTokens.mockResolvedValue({ access_token: 'fresh', refresh_token: 'rotated', expires_in: 3600 });
+  await tracking.setTracking('user', 'source', 'sid', 'token', true);
+  await tracking.runDue(sessions);
+  const markDue = () => Tracking.updateMany({}, { $set: { nextCheck: new Date(0) } });
+  await markDue();
+  await tracking.runDue(sessions);
+  expect(spotify.createPrivatePlaylist).toHaveBeenCalledTimes(1);
+  expect(JSON.parse((await sessions.findOne({ _id: 'sid' })).session).refreshToken).toBe('rotated');
+
+  spotify.getPlaylist.mockResolvedValue({ ...source, snapshot_id: 'v2' });
+  await markDue();
+  await tracking.runDue(sessions);
+  expect(await archives.history('user')).toHaveLength(2);
+  await sessions.deleteOne({ _id: 'sid' });
+  await markDue();
+  await tracking.runDue(sessions);
+  expect(await tracking.status('user', 'source', 'new-session')).toEqual({ enabled: true, connected: false });
+  await tracking.setTracking('user', 'source', 'new-session', 'token', false);
+  expect(await tracking.status('user', 'source', 'new-session')).toEqual({ enabled: false, connected: false });
 });

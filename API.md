@@ -28,6 +28,10 @@ Returns playlists the signed-in user owns or that Spotify exposes to them as a c
 
 `POST /api/auth/playlists/:playlistId/lock` accepts the `snapshot` returned by the live detail endpoint. The signed-in account receives a dated private copy. Repeating the request for the same source snapshot returns or resumes the existing archive. The response includes the Spotify URL, copied count and skipped source positions. A 409 can indicate a changed source, a save already in progress, or an unconfirmed Spotify write.
 
+### Saved versions and tracking
+
+`GET /api/auth/archives` lists the signed-in user's completed copies, newest first. Pass `sourceId` to show one source playlist. `PUT /api/auth/playlists/:playlistId/tracking` accepts `{ "enabled": true }` to opt in or `false` to disable. The worker checks for new Spotify snapshots about every 15 minutes while the authorizing session is active. After signing out or letting the session expire, start a new session and resume tracking.
+
 ### Get Specific Playlist
 
 ```
