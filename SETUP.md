@@ -2,6 +2,14 @@
 
 **Current web app:** Connect Spotify, browse playlists you own or collaborate on, and view their items in order. Choose **Lock this version** to create a dated private Spotify copy, then **Open in Spotify** to play it. RefreshLock preserves duplicate tracks and reports local or unavailable entries. Reopening the same version lets you resume an interrupted save or open the completed copy. The freeze and revert descriptions below refer to the original database prototype.
 
+## Hosted beta
+
+The Vercel project builds the React client and serves the Express API on the same origin. Set the Production variables `CLIENT_ORIGIN`, `SPOTIFY_REDIRECT_URI`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `MONGODB_URI`, `SESSION_SECRET`, `TRACKING_SECRET` and `TRUST_PROXY_HOPS=1`. Use a dedicated hosted MongoDB database with its database name in the URI. Register the exact HTTPS callback in the Spotify dashboard and allowlist both testers. Redeploy after changing variables.
+
+Check `/api/health` for HTTP 200 and `/api/auth/session` for HTTP 401 before signing in. Each tester should save a small playlist they own, edit the original, reopen the copy from Saved versions and confirm the original track order in Spotify. Sign back in as each account and check the archive history belongs to that account.
+
+On Vercel the tracking job is invoked through `POST /api/jobs/track`. The GitHub Actions schedule runs from the default branch. Configure repository variable `REFRESHLOCK_BETA_ORIGIN` and repository secret `REFRESHLOCK_TRACKING_SECRET` to match the deployment. The standalone Express server continues to use its in-process timer.
+
 ## Prerequisites
 
 1. **Node.js** (v16 or higher)
