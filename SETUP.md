@@ -1,5 +1,7 @@
 # Spotify Refresh Lock - Setup Instructions
 
+**Current web app:** Connect Spotify, browse playlists you own or collaborate on, and view their items in order. Creating playable archive copies is planned for Phase 3. The freeze and revert descriptions below refer to the original database prototype.
+
 ## Prerequisites
 
 1. **Node.js** (v16 or higher)
