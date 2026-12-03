@@ -6,12 +6,16 @@ const Playlist = require('../models/Playlist');
 // Create test app
 const app = express();
 app.use(express.json());
+app.use((req, res, next) => {
+  req.session = { user: { id: 'test_user' } };
+  next();
+});
 app.use('/api/playlist', require('../routes/playlist'));
 
 describe('Playlist API', () => {
   beforeAll(async () => {
     // Connect to test database
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/test');
+    await mongoose.connect(process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017', { dbName: 'refreshlock_test_' + process.pid });
   });
 
   afterAll(async () => {
@@ -111,13 +115,13 @@ describe('Playlist API', () => {
         frozen: false,
         current_version: {
           date: new Date(),
-          tracks: [{ id: 'current_track', name: 'Current Track' }],
+          tracks: [{ id: 'current_track', name: 'Current Track', artist: 'Artist', album: 'Album', duration_ms: 1000 }],
           snapshot_id: 'current_snapshot'
         },
         version_history: [
           {
             date: yesterday,
-            tracks: [{ id: 'yesterday_track', name: 'Yesterday Track' }],
+            tracks: [{ id: 'yesterday_track', name: 'Yesterday Track', artist: 'Artist', album: 'Album', duration_ms: 1000 }],
             snapshot_id: 'yesterday_snapshot'
           }
         ]

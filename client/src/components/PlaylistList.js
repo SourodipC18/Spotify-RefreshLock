@@ -5,28 +5,26 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
 const PlaylistList = () => {
-  const { user, accessToken, logout } = useAuth();
+  const { user, logout } = useAuth();
   const { playlists, loading, fetchPlaylists } = usePlaylist();
   const navigate = useNavigate();
   const [spotifyPlaylists, setSpotifyPlaylists] = useState([]);
 
   const fetchSpotifyPlaylists = useCallback(async () => {
     try {
-      const response = await axios.get('/api/auth/playlists', {
-        headers: { Authorization: `Bearer ${accessToken}` }
-      });
+      const response = await axios.get('/api/auth/playlists');
       setSpotifyPlaylists(response.data);
     } catch (error) {
       console.error('Error fetching Spotify playlists:', error);
     }
-  }, [accessToken]);
+  }, []);
 
   useEffect(() => {
-    if (user && accessToken) {
+    if (user) {
       fetchSpotifyPlaylists();
       fetchPlaylists(user.id);
     }
-  }, [user, accessToken, fetchSpotifyPlaylists, fetchPlaylists]);
+  }, [user, fetchSpotifyPlaylists, fetchPlaylists]);
 
   const handlePlaylistClick = (playlistId) => {
     navigate(`/playlist/${playlistId}`);
@@ -88,7 +86,7 @@ const PlaylistList = () => {
                 
                 <div className="flex items-center justify-between">
                   <span className="text-spotify-lightgray text-sm">
-                    {playlist.tracks.total} tracks
+                    {playlist.items?.total ?? playlist.tracks?.total ?? 0} tracks
                   </span>
                   <div className="flex items-center space-x-2">
                     <span className="text-spotify-green text-sm">

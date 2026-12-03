@@ -3,23 +3,13 @@ import { useAuth } from '../context/AuthContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 const Login = () => {
-  const { user, login, handleCallback, loading } = useAuth();
+  const { user, login, loading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   useEffect(() => {
-    const code = searchParams.get('code');
-    
-    if (code && !user) {
-      handleCallback(code).then(success => {
-        if (success) {
-          navigate('/playlists');
-        }
-      });
-    } else if (user) {
-      navigate('/playlists');
-    }
-  }, [user, handleCallback, navigate, searchParams]);
+    if (user) navigate('/playlists', { replace: true });
+  }, [user, navigate]);
 
   if (loading) {
     return (
@@ -37,7 +27,7 @@ const Login = () => {
             Spotify Refresh Lock
           </h1>
           <p className="text-spotify-lightgray mb-8">
-            Freeze and revert your auto-generated playlists
+            Connect your Spotify account to RefreshLock.
           </p>
           
           <button
@@ -47,15 +37,9 @@ const Login = () => {
             Connect with Spotify
           </button>
           
-          <div className="mt-6 text-sm text-spotify-lightgray">
-            <p>Features:</p>
-            <ul className="mt-2 space-y-1">
-              <li>• Freeze Daily Mix playlists</li>
-              <li>• Revert to previous versions</li>
-              <li>• View version history</li>
-              <li>• Works with Discover Weekly & Release Radar</li>
-            </ul>
-          </div>
+          {searchParams.get('login') === 'failed' && (
+            <p role="alert">Spotify sign-in did not finish. Please try connecting again.</p>
+          )}
         </div>
       </div>
     </div>

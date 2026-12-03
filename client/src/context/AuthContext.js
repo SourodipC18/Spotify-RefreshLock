@@ -1,86 +1,55 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import axios from 'axios';
 
 const AuthContext = createContext();
+export const useAuth = () => useContext(AuthContext);
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
-
-export const AuthProvider = ({ children }) => {
+export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [accessToken, setAccessToken] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    // Check for stored token on app load
-    const storedToken = localStorage.getItem('spotify_access_token');
-    const storedUser = localStorage.getItem('spotify_user');
-    
-    if (storedToken && storedUser) {
-      setAccessToken(storedToken);
-      setUser(JSON.parse(storedUser));
+    let active = true;
+    for (const key of ['spotify_access_token', 'spotify_refresh_token', 'spotify_user']) {
+      localStorage.removeItem(key);
     }
-    setLoading(false);
+    const interceptor = axios.interceptors.response.use(undefined, failure => {
+      if (failure.response?.status === 401) setUser(null);
+      return Promise.reject(failure);
+    });
+    axios.get('/api/auth/session')
+      .then(({ data }) => { if (active) setUser(data.user); })
+      .catch(failure => {
+        if (active && failure.response?.status !== 401) setError('Could not reach RefreshLock. Please try again.');
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => {
+      active = false;
+      axios.interceptors.response.eject(interceptor);
+    };
   }, []);
 
-  const login = async () => {
+  async function login() {
     try {
-      const response = await axios.get('/api/auth/login');
-      window.location.href = response.data.authUrl;
-    } catch (error) {
-      console.error('Login error:', error);
+      const { data } = await axios.get('/api/auth/login');
+      window.location.assign(data.authUrl);
+    } catch {
+      setError('Could not start Spotify sign-in. Please try again.');
     }
-  };
+  }
 
-  const handleCallback = async (code) => {
+  async function logout() {
     try {
-      const response = await axios.post('/api/auth/callback', { code });
-      const { access_token, refresh_token } = response.data;
-      
-      setAccessToken(access_token);
-      localStorage.setItem('spotify_access_token', access_token);
-      localStorage.setItem('spotify_refresh_token', refresh_token);
-      
-      // Get user info
-      const userResponse = await axios.get('https://api.spotify.com/v1/me', {
-        headers: { Authorization: `Bearer ${access_token}` }
-      });
-      
-      setUser(userResponse.data);
-      localStorage.setItem('spotify_user', JSON.stringify(userResponse.data));
-      
-      return true;
-    } catch (error) {
-      console.error('Callback error:', error);
-      return false;
+      await axios.post('/api/auth/logout');
+      setUser(null);
+    } catch {
+      setError('Could not sign out. Please try again.');
     }
-  };
+  }
 
-  const logout = () => {
-    setUser(null);
-    setAccessToken(null);
-    localStorage.removeItem('spotify_access_token');
-    localStorage.removeItem('spotify_refresh_token');
-    localStorage.removeItem('spotify_user');
-  };
-
-  const value = {
-    user,
-    accessToken,
-    login,
-    handleCallback,
-    logout,
-    loading
-  };
-
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
-};
+  return <AuthContext.Provider value={{ user, loading, login, logout }}>
+    {error && <p role="alert">{error}</p>}
+    {children}
+  </AuthContext.Provider>;
+}

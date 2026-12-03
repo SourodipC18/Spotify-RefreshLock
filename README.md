@@ -43,7 +43,7 @@ npm run install-all
 2. **Set up Spotify App:**
    - Go to [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
    - Create a new app
-   - Add `http://localhost:3000/callback` to redirect URIs
+   - Add `http://127.0.0.1:5050/api/auth/callback` to redirect URIs
 
 3. **Configure environment:**
 ```bash
@@ -60,7 +60,9 @@ cp client/env.example client/.env
 npm run dev
 ```
 
-Visit `http://localhost:3000` and start managing your playlists!
+Visit `http://127.0.0.1:3000` and start managing your playlists!
+
+Use the same loopback host in the browser and the registered callback so the sign-in cookie reaches both ports. Set `SESSION_SECRET` in the ignored `server/.env` file to a random value (generate one with `openssl rand -hex 32`). Development Mode requires an active Premium app owner and allowlisted testers. For deployment, use HTTPS, set `CLIENT_ORIGIN`, and forward `/api` on that origin to Express. Set `TRUST_PROXY_HOPS` only to match your trusted reverse proxy topology.
 
 ## 📖 Usage
 

@@ -29,12 +29,6 @@ const PlaylistDetail = () => {
     }
   }, [user, id, fetchPlaylist]);
 
-  useEffect(() => {
-    if (currentPlaylist && user) {
-      loadVersionHistory();
-    }
-  }, [currentPlaylist, user, loadVersionHistory]);
-
   const loadVersionHistory = useCallback(async () => {
     try {
       const history = await getVersionHistory(id, user.id);
@@ -43,6 +37,12 @@ const PlaylistDetail = () => {
       console.error('Error loading version history:', error);
     }
   }, [id, user.id, getVersionHistory]);
+
+  useEffect(() => {
+    if (currentPlaylist && user) {
+      loadVersionHistory();
+    }
+  }, [currentPlaylist, user, loadVersionHistory]);
 
   const handleFreezeToggle = async (freeze) => {
     try {
