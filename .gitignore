@@ -221,3 +221,4 @@ Thumbs.db
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 >>>>>>> eff03dfb58ca2685e026b9ae630fc525daa5d42e
+.vercel

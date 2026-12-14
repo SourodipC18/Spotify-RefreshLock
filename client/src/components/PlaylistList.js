@@ -29,7 +29,7 @@ export default function PlaylistList() {
       <Link to="/archives" className="mb-6 inline-block text-spotify-green underline">Saved versions</Link>
       {error && <p role="alert">{error}</p>}
       {!playlists && !error && <p role="status">Loading playlists…</p>}
-      {playlists?.length === 0 && <p>No playlists you own or collaborate on were found.</p>}
+      {playlists?.length === 0 && <p>No accessible playlists found. Create a playlist in Spotify, then reload this page.</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {playlists?.map(playlist => {
           const count = playlist.items?.total ?? playlist.tracks?.total;

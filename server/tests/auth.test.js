@@ -50,6 +50,7 @@ test('cookie session survives redirect and refresh, rotated credentials stay ser
   const next = 'https://api.spotify.com/v1/me/playlists?offset=2';
   axios.get.mockResolvedValueOnce({ data: { items: [
     { id: 'private', owner: { id: 'alice' } },
+    { id: 'mix', owner: { id: 'spotify' }, items: { total: 25 } },
     { id: 'followed', owner: { id: 'someone-else' } }
   ], next } });
   axios.get.mockResolvedValueOnce({ data: { items: [

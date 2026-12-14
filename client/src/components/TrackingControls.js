@@ -29,7 +29,7 @@ export default function TrackingControls({ playlist }) {
         Stop tracking
       </button>}
     </div>
-    {tracking?.connected && <p role="status">Tracking checks this playlist about every 15 minutes while your session is active.</p>}
+    {tracking?.connected && <p role="status">Tracking checks for changes while you stay signed in. Checks are scheduled every 15 minutes and may be delayed.</p>}
     {error && <p role="alert">{error}</p>}
   </div>;
 }

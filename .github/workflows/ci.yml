@@ -10,6 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     
     services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: localtest
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
       mongodb:
         image: mongo:4.4
         ports:
@@ -35,6 +42,7 @@ jobs:
         cd server
         npm test -- --runInBand
       env:
+        TEST_POSTGRES_URL: postgresql://postgres:localtest@127.0.0.1:5432/postgres
         MONGODB_URI: mongodb://localhost:27017/test
         SPOTIFY_CLIENT_ID: test_client_id
         SPOTIFY_CLIENT_SECRET: test_client_secret

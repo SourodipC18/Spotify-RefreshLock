@@ -16,7 +16,10 @@ router.use((req, res, next) => {
 router.get('/login', (req, res) => {
   const state = randomBytes(32).toString('hex');
   req.session.oauth = { state, expiresAt: Date.now() + 10 * 60 * 1000 };
-  res.json({ authUrl: spotify.generateAuthUrl(state) });
+  req.session.save(error => {
+    if (error) return res.status(503).json({ error: 'Could not save your sign-in. Please try again.' });
+    res.json({ authUrl: spotify.generateAuthUrl(state) });
+  });
 });
 
 router.get('/callback', async (req, res, next) => {
@@ -30,6 +33,7 @@ router.get('/callback', async (req, res, next) => {
   try {
     const tokens = await spotify.exchangeCodeForToken(req.query.code);
     const { data } = await axios.get('https://api.spotify.com/v1/me', {
+      timeout: 15000, maxRedirects: 0,
       headers: { Authorization: 'Bearer ' + tokens.access_token }
     });
     if (!data.id || !tokens.refresh_token) return fail();
@@ -39,7 +43,8 @@ router.get('/callback', async (req, res, next) => {
       setTokens(req.session, tokens);
       req.session.save(error => error ? next(error) : res.redirect(clientOrigin + '/playlists'));
     });
-  } catch {
+  } catch (error) {
+    if (error.response?.status === 403) return res.redirect(clientOrigin + '/?login=restricted');
     fail();
   }
 });
@@ -67,7 +72,7 @@ router.get('/playlists/:playlistId', requireUser, async (req, res) => {
   try {
     const playlist = await spotify.getPlaylist(playlistId, accessToken);
     if (!spotify.isEligiblePlaylist(playlist, user.id)) {
-      return res.status(403).json({ error: 'Spotify only shares tracks for playlists you own or collaborate on.' });
+      return res.status(403).json({ error: 'Spotify does not share the items in this playlist. Try a playlist you created.' });
     }
     const tracks = await spotify.getPlaylistTracks(playlistId, accessToken);
     const archive = await archives.forDetail(user.id, playlistId, playlist.snapshot_id);

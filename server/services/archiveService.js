@@ -1,5 +1,5 @@
 const { createHash, randomUUID } = require('crypto');
-const Archive = require('../models/Archive');
+const { archives } = require('../storage');
 const spotify = require('./spotifyService');
 
 function fail(status, message) {
@@ -36,35 +36,26 @@ async function prepare(key, userId, sourceId, snapshot, token) {
   // The suffix also identifies a playlist if Spotify creates it but its response is lost.
   const day = new Date().toISOString().slice(0, 10);
   const name = Array.from(source.name).slice(0, 65).join('') + ' · ' + day + ' · ' + key.slice(0, 16);
-  try {
-    return await Archive.create({ _id: key, userId, sourceId, snapshot, name, uris, skipped });
-  } catch (error) {
-    if (error.code !== 11000) throw error;
-    return Archive.findById(key);
-  }
+  return archives.insert({ id: key, userId, sourceId, snapshot, name, uris, skipped });
 }
 
 async function lock(userId, sourceId, snapshot, token) {
   const key = createHash('sha256').update(JSON.stringify([userId, sourceId, snapshot])).digest('hex');
-  let job = await Archive.findById(key);
+  let job = await archives.get(key);
   if (!job) job = await prepare(key, userId, sourceId, snapshot, token);
   if (job.complete) return summary(job);
 
   const lease = randomUUID();
   const expiry = () => new Date(Date.now() + 120000);
-  job = await Archive.findOneAndUpdate({
-    _id: key, complete: false,
-    $or: [{ leaseUntil: null }, { leaseUntil: { $lt: new Date() } }]
-  }, { $set: { lease, leaseUntil: expiry() } }, { new: true });
+  job = await archives.claim(key, lease, expiry());
   if (!job) {
-    const current = await Archive.findById(key);
+    const current = await archives.get(key);
     if (current.complete) return summary(current);
     throw fail(409, 'This version is already being saved. Try again shortly.');
   }
 
   async function checkpoint(fields) {
-    const result = await Archive.updateOne({ _id: key, lease }, { $set: { ...fields, leaseUntil: expiry() } });
-    if (!result.matchedCount) throw fail(409, 'Another request is resuming this archive.');
+    if (!await archives.checkpoint(key, lease, fields, expiry())) throw fail(409, 'Another request is resuming this archive.');
     Object.assign(job, fields);
   }
 
@@ -108,21 +99,17 @@ async function lock(userId, sourceId, snapshot, token) {
     await checkpoint({ complete: true, savedAt: new Date() });
     return summary(job);
   } finally {
-    await Archive.updateOne({ _id: key, lease }, { $unset: { lease: 1, leaseUntil: 1 } });
+    await archives.release(key, lease);
   }
 }
 
 async function forDetail(userId, sourceId, snapshot) {
-  const job = await Archive.findOne({
-    userId, sourceId, $or: [{ snapshot }, { complete: false }]
-  }).sort({ complete: 1, createdAt: -1 });
+  const job = await archives.detail(userId, sourceId, snapshot);
   return summary(job);
 }
 
 async function history(userId, sourceId) {
-  const filter = { userId, complete: true };
-  if (sourceId) filter.sourceId = sourceId;
-  const jobs = await Archive.find(filter).select('sourceId name copied destinationId savedAt createdAt').lean();
+  const jobs = await archives.history(userId, sourceId);
   return jobs.map(job => ({
     id: job._id,
     sourceId: job.sourceId,

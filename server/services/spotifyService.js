@@ -17,8 +17,9 @@ class SpotifyService {
   }
 
   isEligiblePlaylist(playlist, userId) {
-    // Spotify omits items for playlists the user merely follows in Development Mode.
-    return Boolean(playlist?.id && (playlist.owner?.id === userId || playlist.items));
+    // Spotify returns metadata but no readable items for its own mixes.
+    return Boolean(playlist?.id && playlist.owner?.id !== 'spotify' &&
+      (playlist.owner?.id === userId || playlist.items || playlist.tracks || playlist.collaborative));
   }
 
   async getPlaylistTracks(playlistId, accessToken) {

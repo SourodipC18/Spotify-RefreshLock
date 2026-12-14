@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import axios from 'axios';
 
 export default function ArchiveHistory({ sourceId, revision }) {
+  const [oldestFirst, setOldestFirst] = useState(true);
   const [result, setResult] = useState(null);
 
   useEffect(() => {
@@ -19,11 +20,19 @@ export default function ArchiveHistory({ sourceId, revision }) {
   return (
     <section className="space-y-3">
       <h2 className="text-xl font-semibold">Saved versions</h2>
+      {result?.versions?.length > 1 && <label className="flex items-center gap-3">
+        Sort by date
+        <select className="rounded bg-spotify-gray p-2" value={oldestFirst ? 'asc' : 'desc'}
+          onChange={event => setOldestFirst(event.target.value === 'asc')}>
+          <option value="asc">Oldest first</option>
+          <option value="desc">Newest first</option>
+        </select>
+      </label>}
       {!result && <p role="status">Loading saved versions…</p>}
       {result?.error && <p role="alert">{result.error}</p>}
       {result?.versions?.length === 0 && <p>No saved versions yet.</p>}
       <ul className="space-y-3">
-        {result?.versions?.map(version => (
+        {(oldestFirst ? result?.versions?.slice().reverse() : result?.versions)?.map(version => (
           <li key={version.id} className="rounded-lg border border-gray-600 p-3">
             <p>{version.name}</p>
             <p className="text-spotify-lightgray">

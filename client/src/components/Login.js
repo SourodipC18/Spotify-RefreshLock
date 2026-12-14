@@ -27,7 +27,7 @@ const Login = () => {
             Spotify Refresh Lock
           </h1>
           <p className="text-spotify-lightgray mb-6">
-            Save a dated, editable Spotify copy of an eligible playlist. Open earlier saved copies from Saved versions.
+            Save a dated, private copy of a playlist you can access. Open saved versions to play or edit them in Spotify.
           </p>
 
           <button
@@ -38,13 +38,16 @@ const Login = () => {
           </button>
           
           <p className="mt-5 text-sm text-spotify-lightgray">
-            Spotify controls when its mixes refresh. If a playlist was already deleted, check Spotify’s recovery options.
+            This beta is for invited accounts. To keep a Spotify mix, copy its songs to your own playlist in Spotify before the mix refreshes.
           </p>
           <a className="mt-2 inline-block text-sm text-spotify-green underline"
             href="https://support.spotify.com/article/save-recover-playlists/">
             Recover a playlist in Spotify
           </a>
 
+          {searchParams.get('login') === 'restricted' && (
+            <p role="alert">Spotify denied access. Ask the app owner to add your account to the beta.</p>
+          )}
           {searchParams.get('login') === 'failed' && (
             <p role="alert">Spotify sign-in did not finish. Please try connecting again.</p>
           )}

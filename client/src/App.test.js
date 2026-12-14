@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import axios from 'axios';
 import App from './App';
 
@@ -18,4 +18,18 @@ test('a signed-out visitor to a playlist returns to Spotify sign-in', async () =
   } finally {
     get.mockRestore();
   }
+});
+
+test('saved versions open oldest first and can be reordered', async () => {
+  window.history.replaceState({}, '', '/archives');
+  axios.get.mockReset().mockResolvedValueOnce({ data: { user: { id: 'alice' } } })
+    .mockResolvedValueOnce({ data: [
+      { id: '2', name: 'New copy', date: '2026-03-20', copied: 3 },
+      { id: '1', name: 'Old copy', date: '2026-03-01', copied: 2 }
+    ] });
+  render(<App />);
+  const order = await screen.findByRole('combobox');
+  expect(screen.getAllByRole('listitem')[0].textContent).toContain('Old copy');
+  fireEvent.change(order, { target: { value: 'desc' } });
+  expect(screen.getAllByRole('listitem')[0].textContent).toContain('New copy');
 });
