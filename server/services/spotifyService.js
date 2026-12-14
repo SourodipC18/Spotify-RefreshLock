@@ -90,7 +90,7 @@ class SpotifyService {
       response_type: 'code',
       client_id: this.clientId,
       redirect_uri: this.redirectUri,
-      scope: 'playlist-read-private playlist-read-collaborative playlist-modify-private user-read-private',
+      scope: 'playlist-read-private playlist-read-collaborative playlist-modify-private',
       state: state
     });
 

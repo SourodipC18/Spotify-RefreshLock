@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 const Login = () => {
   const { user, login, loading } = useAuth();
@@ -45,6 +45,11 @@ const Login = () => {
             Recover a playlist in Spotify
           </a>
 
+          <Link className="mt-4 block text-sm text-white underline" to="/privacy">Privacy and account controls</Link>
+          {searchParams.get('disconnected') === '1' && (
+            <p role="status" className="mt-3 text-white">RefreshLock data deleted. You can also remove access in
+              {' '}<a className="underline" href="https://www.spotify.com/account/apps/">Spotify settings</a>.</p>
+          )}
           {searchParams.get('login') === 'restricted' && (
             <p role="alert">Spotify denied access. Ask the app owner to add your account to the beta.</p>
           )}

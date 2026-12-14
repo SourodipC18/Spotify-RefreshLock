@@ -116,4 +116,20 @@ const tracking = {
     [job.id, job.sessionId, snapshot])
 };
 
-module.exports = { connect, archives, tracking, sessions, ping: () => query('SELECT 1'), close: () => pool.end() };
+async function disconnect(userId) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('DELETE FROM refreshlock_tracking WHERE user_id=$1', [userId]);
+    await client.query('DELETE FROM refreshlock_archives WHERE user_id=$1', [userId]);
+    await client.query("DELETE FROM refreshlock_sessions WHERE payload->'user'->>'id'=$1", [userId]);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+module.exports = { disconnect, connect, archives, tracking, sessions, ping: () => query('SELECT 1'), close: () => pool.end() };

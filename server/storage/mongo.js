@@ -6,7 +6,7 @@ const Tracking = require('../models/Tracking');
 async function connect() {
   const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/spotify-refresh-lock';
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 8000 });
-  return MongoStore.create({ client: mongoose.connection.getClient() });
+  return MongoStore.create({ client: mongoose.connection.getClient(), dbName: mongoose.connection.name });
 }
 
 const archives = {
@@ -66,4 +66,16 @@ function sessions(collection = mongoose.connection.db.collection('sessions')) {
   };
 }
 
-module.exports = { connect, archives, tracking, sessions, ping: () => mongoose.connection.db.command({ ping: 1 }) };
+async function disconnect(userId) {
+  await Tracking.deleteMany({ userId });
+  await Archive.deleteMany({ userId });
+  await require('../models/Playlist').deleteMany({ user_id: userId });
+  // connect-mongo serializes session objects as JSON. Match the parsed user, never a substring.
+  const collection = mongoose.connection.db.collection('sessions');
+  for await (const row of collection.find({}, { projection: { session: 1 } })) {
+    const data = typeof row.session === 'string' ? JSON.parse(row.session) : row.session;
+    if (data?.user?.id === userId) await collection.deleteOne({ _id: row._id, session: row.session });
+  }
+}
+
+module.exports = { disconnect, connect, archives, tracking, sessions, ping: () => mongoose.connection.db.command({ ping: 1 }) };

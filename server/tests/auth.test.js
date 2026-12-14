@@ -17,7 +17,7 @@ beforeAll(async () => {
   });
   app = express();
   app.use(express.json());
-  app.use(createSession(MongoStore.create({ client: mongoose.connection.getClient() }), 'test-secret', false));
+  app.use(createSession(MongoStore.create({ client: mongoose.connection.getClient(), dbName: mongoose.connection.name }), 'test-secret', false));
   app.use('/api/auth', auth);
   app.use('/api/playlist', requireUser, require('../routes/playlist'));
 });
@@ -31,6 +31,7 @@ async function login(agent) {
   const res = await agent.get('/api/auth/login').expect(200);
   const url = new URL(res.body.authUrl);
   expect(url.searchParams.get('scope').split(' ')).toContain('playlist-modify-private');
+  expect(url.searchParams.get('scope').split(' ')).not.toContain('user-read-private');
   expect(url.searchParams.get('redirect_uri')).toBe(process.env.SPOTIFY_REDIRECT_URI);
   return url.searchParams.get('state');
 }
@@ -126,4 +127,21 @@ test('signed-in lock API creates a private Spotify copy and reopens it after the
   expect(bobHistory.body.map(row => row.url)).toEqual(['https://open.spotify.com/playlist/bob-copy']);
   expect(aliceHistory.body.map(row => row.url)).toEqual(['https://open.spotify.com/playlist/copy']);
   await request(app).post(path).send({ snapshot: 'first' }).expect(401);
+});
+
+test('disconnect clears matching sessions and leaves another account signed in', async () => {
+  async function connect(id) {
+    const agent = request.agent(app);
+    const state = await login(agent);
+    axios.post.mockResolvedValueOnce({ data: { access_token: 'a', refresh_token: 'b', expires_in: 3600 } });
+    axios.get.mockResolvedValueOnce({ data: { id } });
+    await agent.get('/api/auth/callback').query({ state, code: 'code' }).expect(302);
+    return agent;
+  }
+  const first = await connect('one');
+  const second = await connect('one');
+  const separate = await connect('two');
+  await first.delete('/api/auth/account').send({ confirm: 'disconnect', userId: 'two' }).expect(204);
+  await second.get('/api/auth/session').expect(401);
+  await separate.get('/api/auth/session').expect(200);
 });

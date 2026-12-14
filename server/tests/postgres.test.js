@@ -74,5 +74,16 @@ integration('Postgres with simulated Spotify', () => {
     await check();
     const settings = await admin.query('SELECT session_id FROM ' + schema + '.refreshlock_tracking');
     expect(settings.rows).toEqual([{ session_id: null }]);
+    const again = await login('alice');
+    const otherDevice = await login('alice');
+    const path = '/api/auth/account';
+    await request(app).delete(path).expect(401);
+    await again.delete(path).send({}).expect(403);
+    await again.delete(path).set('Origin', 'https://other.invalid').send({ confirm: 'disconnect' }).expect(403);
+    await again.delete(path).send({ confirm: 'disconnect' }).expect(204);
+    await otherDevice.get('/api/auth/session').expect(401);
+    await bob.get('/api/auth/session').expect(200);
+    expect(await storage.archives.history('alice')).toEqual([]);
+    expect((await admin.query('SELECT id FROM ' + schema + '.refreshlock_tracking')).rows).toEqual([]);
   });
 });

@@ -27,6 +27,7 @@ export default function PlaylistList() {
         <button onClick={logout} className="rounded-lg bg-spotify-gray px-4 py-2">Sign out</button>
       </header>
       <Link to="/archives" className="mb-6 inline-block text-spotify-green underline">Saved versions</Link>
+      <Link to="/privacy" className="ml-5 inline-block text-white underline">Privacy and account controls</Link>
       {error && <p role="alert">{error}</p>}
       {!playlists && !error && <p role="status">Loading playlists…</p>}
       {playlists?.length === 0 && <p>No accessible playlists found. Create a playlist in Spotify, then reload this page.</p>}

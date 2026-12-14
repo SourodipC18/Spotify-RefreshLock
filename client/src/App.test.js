@@ -33,3 +33,14 @@ test('saved versions open oldest first and can be reordered', async () => {
   fireEvent.change(order, { target: { value: 'desc' } });
   expect(screen.getAllByRole('listitem')[0].textContent).toContain('New copy');
 });
+
+test('deleting data requires a second action and can be canceled', async () => {
+  window.history.replaceState({}, '', '/privacy');
+  axios.get.mockReset().mockResolvedValueOnce({ data: { user: { id: 'alice' } } });
+  render(<App />);
+  const disconnect = await screen.findByRole('button', { name: 'Disconnect and delete my data' });
+  fireEvent.click(disconnect);
+  screen.getByText(/Delete all RefreshLock data for alice/);
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByText(/Permanently delete my RefreshLock data/)).toBeNull();
+});

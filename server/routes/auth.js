@@ -51,6 +51,21 @@ router.get('/callback', async (req, res, next) => {
 
 router.get('/session', requireUser, (req, res) => res.json({ user: req.session.user }));
 
+// A valid app session suffices, even if Spotify is temporarily unavailable.
+router.delete('/account', async (req, res) => {
+  const id = req.session?.user?.id;
+  if (!id) return res.sendStatus(401);
+  if (!req.is('application/json') || req.body?.confirm !== 'disconnect' ||
+      (req.get('Origin') && req.get('Origin') !== clientOrigin)) return res.sendStatus(403);
+  try {
+    await require('../storage').disconnect(id);
+    req.session = null;
+    res.clearCookie(cookieName).sendStatus(204);
+  } catch {
+    res.status(503).json({ error: 'Could not finish deleting your data. Please try again.' });
+  }
+});
+
 router.post('/logout', (req, res, next) => {
   req.session.destroy(error => {
     if (error) return next(error);
