@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import axios from 'axios';
 
 const AuthContext = createContext();
+const serviceUnavailable = 'RefreshLock’s server is unavailable. Try again once service is restored.';
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }) {
@@ -21,7 +22,9 @@ export function AuthProvider({ children }) {
     axios.get('/api/auth/session')
       .then(({ data }) => { if (active) setUser(data.user); })
       .catch(failure => {
-        if (active && failure.response?.status !== 401) setError('Could not reach RefreshLock. Please try again.');
+        if (active && failure.response?.status !== 401) {
+          setError(failure.response?.status === 503 ? serviceUnavailable : 'Could not reach RefreshLock. Please try again.');
+        }
       })
       .finally(() => { if (active) setLoading(false); });
     return () => {
@@ -34,8 +37,8 @@ export function AuthProvider({ children }) {
     try {
       const { data } = await axios.get('/api/auth/login');
       window.location.assign(data.authUrl);
-    } catch {
-      setError('Could not start Spotify sign-in. Please try again.');
+    } catch (failure) {
+      setError(failure.response?.status === 503 ? serviceUnavailable : 'Could not start Spotify sign-in. Please try again.');
     }
   }
 

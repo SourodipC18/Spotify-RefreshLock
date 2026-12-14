@@ -1,10 +1,9 @@
-name: CI/CD Pipeline
+name: RefreshLock checks
 
 on:
   push:
     branches: [ main, develop ]
   pull_request:
-    branches: [ main ]
 
 jobs:
   test-backend:
@@ -17,12 +16,12 @@ jobs:
           - 27017:27017
     
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
     
     - name: Setup Node.js
-      uses: actions/setup-node@v3
+      uses: actions/setup-node@v4
       with:
-        node-version: '18'
+        node-version: '22'
         cache: 'npm'
         cache-dependency-path: server/package-lock.json
     
@@ -34,7 +33,7 @@ jobs:
     - name: Run backend tests
       run: |
         cd server
-        npm test
+        npm test -- --runInBand
       env:
         MONGODB_URI: mongodb://localhost:27017/test
         SPOTIFY_CLIENT_ID: test_client_id
@@ -45,12 +44,12 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
     
     - name: Setup Node.js
-      uses: actions/setup-node@v3
+      uses: actions/setup-node@v4
       with:
-        node-version: '18'
+        node-version: '22'
         cache: 'npm'
         cache-dependency-path: client/package-lock.json
     
@@ -70,29 +69,3 @@ jobs:
       run: |
         cd client
         npm run build
-
-  build-and-deploy:
-    needs: [test-backend, test-frontend]
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
-    
-    steps:
-    - uses: actions/checkout@v3
-    
-    - name: Setup Node.js
-      uses: actions/setup-node@v3
-      with:
-        node-version: '18'
-    
-    - name: Install all dependencies
-      run: npm run install-all
-    
-    - name: Build application
-      run: |
-        cd client
-        npm run build
-    
-    - name: Deploy to production
-      run: echo "Deploy to your hosting platform here"
-      # Add your deployment commands here
-

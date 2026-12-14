@@ -1,0 +1,19 @@
+name: Check tracked Spotify playlists
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency: refreshlock-tracking
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run due checks
+        env:
+          TRACKING_SECRET: ${{ secrets.REFRESHLOCK_TRACKING_SECRET }}
+          BETA_ORIGIN: ${{ vars.REFRESHLOCK_BETA_ORIGIN }}
+        run: |
+          test -n "$TRACKING_SECRET" && test -n "$BETA_ORIGIN"
+          curl --silent --show-error --fail --max-time 300 --request POST \
+            --header "Authorization: Bearer $TRACKING_SECRET" "$BETA_ORIGIN/api/jobs/track"

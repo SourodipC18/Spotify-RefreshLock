@@ -1,0 +1,29 @@
+{
+  "framework": null,
+  "installCommand": "npm ci --prefix server && npm ci --prefix client --include=dev",
+  "buildCommand": "npm run build --prefix client",
+  "outputDirectory": "client/build",
+  "functions": {
+    "api/*.js": {
+      "maxDuration": 300
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:route*",
+      "destination": "/api/gateway?__refreshlock_route=:route*"
+    },
+    {
+      "source": "/archives",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/playlists",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/playlist/:id",
+      "destination": "/index.html"
+    }
+  ]
+}
