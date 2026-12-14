@@ -1,4 +1,9 @@
 require('dotenv').config();
+if (process.env.RENDER_EXTERNAL_URL) {
+  const origin = new URL(process.env.RENDER_EXTERNAL_URL).origin;
+  process.env.CLIENT_ORIGIN ||= origin;
+  process.env.SPOTIFY_REDIRECT_URI ||= origin + '/api/auth/callback';
+}
 const express = require('express');
 const mongoose = require('mongoose');
 const MongoStore = require('connect-mongo');

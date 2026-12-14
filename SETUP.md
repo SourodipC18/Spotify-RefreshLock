@@ -10,6 +10,12 @@ Check `/api/health` for HTTP 200 and `/api/auth/session` for HTTP 401 before sig
 
 On Vercel the tracking job is invoked through `POST /api/jobs/track`. The GitHub Actions schedule runs from the default branch. Configure repository variable `REFRESHLOCK_BETA_ORIGIN` and repository secret `REFRESHLOCK_TRACKING_SECRET` to match the deployment. The standalone Express server continues to use its in-process timer.
 
+## Render beta with restricted Atlas access
+
+Deploy `render.yaml` as a Render Blueprint from the branch containing it. Enter `MONGODB_URI` and `SPOTIFY_CLIENT_SECRET` as Render environment secrets. Render generates `SESSION_SECRET`. The app uses the assigned Render URL for its origin and Spotify callback unless you set those variables explicitly.
+
+In Render, open the web service and select **Connect → Outbound**. Add the listed outbound ranges to the Atlas project's **IP Access List**. Register the assigned Render HTTPS URL followed by `/api/auth/callback` in Spotify. After deployment, check the app's `/api/health` endpoint before testing Spotify sign-in. The free Render service sleeps when idle, so automatic tracking only runs while the server is awake.
+
 ## Prerequisites
 
 1. **Node.js** (v16 or higher)

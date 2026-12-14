@@ -1,0 +1,24 @@
+services:
+  - type: web
+    runtime: node
+    name: refreshlock-spotify-beta
+    region: frankfurt
+    plan: free
+    buildCommand: npm ci --prefix server && npm ci --prefix client --include=dev && npm run build --prefix client
+    startCommand: npm start --prefix server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      - key: SPOTIFY_CLIENT_ID
+        value: '4877df470b6a4a23a9d78e5843ec7724'
+      - key: SPOTIFY_CLIENT_SECRET
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
